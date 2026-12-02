@@ -1,0 +1,61 @@
+name: Native test sharding
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-sharding:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      USE_BAZEL_VERSION: 9.3.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bazelbuild/setup-bazelisk@6ecf4fd8b7d1f9721785f1dd656a689acf9add47 # v3
+      - name: Locate Bazelisk
+        shell: bash
+        run: |
+          bazelisk_bin="$(command -v bazel)"
+          # setup-bazelisk v3 caches the Windows PE binary without .exe.
+          # PowerShell can return success without executing that file.
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            cp "$bazelisk_bin" "${bazelisk_bin}.exe"
+            bazelisk_bin="${bazelisk_bin}.exe"
+          fi
+          echo "BAZELISK_BIN=$bazelisk_bin" >> "$GITHUB_ENV"
+          "$bazelisk_bin" version
+      - name: Validate native sharding
+        shell: bash
+        run: >-
+          "$BAZELISK_BIN" test
+          //util/test_sharding:test_sharding_test
+          //test/test_sharding:integration_test
+          //test/test_sharding:smoke_test
+          //test/test_sharding:native_provider_test
+          //test/test_sharding:unwrapped_test
+          //test/test_sharding:custom_harness_refusal_test
+          //test/test_sharding:coverage_refusal_test
+          --test_output=errors
+          --incompatible_check_sharding_support
+          --build_event_json_file=sharding.bep.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify execution evidence
+        shell: bash
+        run: python test/test_sharding/verify_bep.py sharding.bep.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sharding-evidence-${{ matrix.os }}
+          path: sharding.bep.json
+          if-no-files-found: error
+          retention-days: 7
