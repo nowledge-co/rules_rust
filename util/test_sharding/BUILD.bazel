@@ -1,0 +1,15 @@
+load("//rust:defs.bzl", "rust_binary", "rust_test")
+
+rust_binary(
+    name = "test_sharding",
+    srcs = ["main.rs"],
+    edition = "2021",
+    visibility = ["//visibility:public"],
+    deps = ["@cui__sha2-0.10.8//:sha2"],
+)
+
+rust_test(
+    name = "test_sharding_test",
+    size = "small",
+    crate = ":test_sharding",
+)
