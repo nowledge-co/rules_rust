@@ -28,9 +28,10 @@ rust_test(
     ],
     edition = "2021",
     env = {
-        "SHARD_TEST_BINARY": "$(rootpath :fixture)",
-        "SHARD_TEST_LAUNCHER": "$(rootpath //util/test_sharding)",
+        "SHARD_TEST_BINARY": "$(rlocationpath :fixture)",
+        "SHARD_TEST_LAUNCHER": "$(rlocationpath //util/test_sharding)",
     },
+    deps = ["//rust/runfiles"],
 )
 
 native_provider_test(

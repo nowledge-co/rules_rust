@@ -31,7 +31,8 @@ def verify(events):
         == "//test/test_sharding:smoke_test"
         and event.get("testResult", {}).get("status") == "PASSED"
     }
-    if shards != {0, 1, 2, 3}:
+    # BEP shard identifiers are one-based; TEST_SHARD_INDEX is zero-based.
+    if shards != {1, 2, 3, 4}:
         raise ValueError(f"Missing native shard results: {sorted(shards)}")
     print("Verified seven passing targets and four native shard results")
 

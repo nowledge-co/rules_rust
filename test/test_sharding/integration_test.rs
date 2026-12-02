@@ -8,6 +8,14 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+fn runfile(variable: &str) -> PathBuf {
+    let key = env::var(variable).unwrap();
+    let files = runfiles::Runfiles::create().unwrap();
+    files
+        .rlocation_from(&key, "")
+        .unwrap_or_else(|| panic!("missing runfile {key}"))
+}
+
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 struct Harness {
@@ -30,8 +38,8 @@ impl Harness {
     }
 
     fn run(&self, count: &str, index: &str, args: &[&str]) -> Output {
-        let binary = fs::canonicalize(env::var_os("SHARD_TEST_BINARY").unwrap()).unwrap();
-        Command::new(env::var_os("SHARD_TEST_LAUNCHER").unwrap())
+        let binary = fs::canonicalize(runfile("SHARD_TEST_BINARY")).unwrap();
+        Command::new(runfile("SHARD_TEST_LAUNCHER"))
             .args(args)
             .env("RULES_RUST_SHARD_BINARY", binary)
             .env("TEST_TOTAL_SHARDS", count)
@@ -196,9 +204,9 @@ fn invalid_metadata_fails_without_advertising_support() {
 #[test]
 fn cancellation_targets_original_test_process() {
     let h = Harness::new();
-    let binary = fs::canonicalize(env::var_os("SHARD_TEST_BINARY").unwrap()).unwrap();
+    let binary = fs::canonicalize(runfile("SHARD_TEST_BINARY")).unwrap();
     // A one-shard invocation still goes through the launcher's exec boundary.
-    let mut child = Command::new(env::var_os("SHARD_TEST_LAUNCHER").unwrap())
+    let mut child = Command::new(runfile("SHARD_TEST_LAUNCHER"))
         .args(["--ignored", "--exact", "wait_for_termination"])
         .env("RULES_RUST_SHARD_BINARY", binary)
         .env("TEST_TOTAL_SHARDS", "1")
