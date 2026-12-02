@@ -1013,15 +1013,6 @@ and the resulting binary will use libc's `malloc`. This label must refer to a
 }
 
 _RUST_TEST_ATTRS = {
-    "experimental_enable_sharding": attr.bool(
-        default = False,
-        doc = "Opt in to the Nowledge Rust launcher for Bazel shard_count. Requires libtest; coverage is not supported. The default output remains the raw libtest binary for debugging.",
-    ),
-    "_test_sharding": attr.label(
-        default = Label("//util/test_sharding:test_sharding"),
-        executable = True,
-        cfg = "target",
-    ),
     "crate": attr.label(
         mandatory = False,
         doc = dedent("""\
@@ -1042,6 +1033,10 @@ _RUST_TEST_ATTRS = {
     "env_inherit": attr.string_list(
         doc = "Specifies additional environment variables to inherit from the external environment when the test is executed by bazel test.",
     ),
+    "experimental_enable_sharding": attr.bool(
+        default = False,
+        doc = "Opt in to the Nowledge Rust launcher for Bazel shard_count. Requires libtest; coverage is not supported. The default output remains the raw libtest binary for debugging.",
+    ),
     "link_std_dylib": attr.bool(
         mandatory = False,
         default = False,
@@ -1059,6 +1054,11 @@ _RUST_TEST_ATTRS = {
             [--test_arg](https://docs.bazel.build/versions/4.0.0/command-line-reference.html#flag--test_arg) flag.
             E.g. `bazel test //src:rust_test --test_arg=foo::test::test_fn`.
         """),
+    ),
+    "_test_sharding": attr.label(
+        default = Label("//util/test_sharding:test_sharding"),
+        executable = True,
+        cfg = "target",
     ),
 } | _COVERAGE_ATTRS | _EXPERIMENTAL_USE_CC_COMMON_LINK_ATTRS
 
