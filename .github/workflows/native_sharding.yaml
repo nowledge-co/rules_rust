@@ -23,12 +23,19 @@ jobs:
       - name: Locate Bazelisk
         shell: bash
         run: |
-          command -v bazelisk
-          bazelisk version
+          bazelisk_bin="$(command -v bazel)"
+          # setup-bazelisk v3 caches the Windows PE binary without .exe.
+          # PowerShell can return success without executing that file.
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            cp "$bazelisk_bin" "${bazelisk_bin}.exe"
+            bazelisk_bin="${bazelisk_bin}.exe"
+          fi
+          echo "BAZELISK_BIN=$bazelisk_bin" >> "$GITHUB_ENV"
+          "$bazelisk_bin" version
       - name: Validate native sharding
         shell: bash
         run: >-
-          bazelisk test
+          "$BAZELISK_BIN" test
           //util/test_sharding:test_sharding_test
           //test/test_sharding:integration_test
           //test/test_sharding:smoke_test
