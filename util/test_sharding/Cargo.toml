@@ -1,0 +1,22 @@
+[package]
+name = "rules-rust-test-sharding"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "test_sharding"
+path = "main.rs"
+
+[dependencies]
+sha2 = "=0.10.8"
+
+[workspace]
+
+[[test]]
+name = "integration_test"
+path = "../../test/test_sharding/integration_test.rs"
+
+[[test]]
+name = "fixture"
+path = "../../test/test_sharding/testdata/fixture.rs"

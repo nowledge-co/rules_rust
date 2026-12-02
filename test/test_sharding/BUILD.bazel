@@ -1,0 +1,63 @@
+load("//rust:defs.bzl", "rust_test")
+load(":analysis_test.bzl", "coverage_refusal_test", "custom_harness_refusal_test", "native_provider_test", "unwrapped_test")
+
+rust_test(
+    name = "smoke_test",
+    size = "small",
+    srcs = ["testdata/fixture.rs"],
+    edition = "2021",
+    experimental_enable_sharding = True,
+    shard_count = 4,
+)
+
+rust_test(
+    name = "fixture",
+    size = "small",
+    srcs = ["testdata/fixture.rs"],
+    edition = "2021",
+    tags = ["manual"],
+)
+
+rust_test(
+    name = "integration_test",
+    size = "small",
+    srcs = ["integration_test.rs"],
+    data = [
+        ":fixture",
+        "//util/test_sharding",
+    ],
+    edition = "2021",
+    env = {
+        "SHARD_TEST_BINARY": "$(rootpath :fixture)",
+        "SHARD_TEST_LAUNCHER": "$(rootpath //util/test_sharding)",
+    },
+)
+
+native_provider_test(
+    name = "native_provider_test",
+    target_under_test = ":smoke_test",
+)
+
+unwrapped_test(
+    name = "unwrapped_test",
+    target_under_test = ":fixture",
+)
+
+rust_test(
+    name = "custom_harness",
+    srcs = ["testdata/fixture.rs"],
+    edition = "2021",
+    experimental_enable_sharding = True,
+    tags = ["manual"],
+    use_libtest_harness = False,
+)
+
+custom_harness_refusal_test(
+    name = "custom_harness_refusal_test",
+    target_under_test = ":custom_harness",
+)
+
+coverage_refusal_test(
+    name = "coverage_refusal_test",
+    target_under_test = ":smoke_test",
+)

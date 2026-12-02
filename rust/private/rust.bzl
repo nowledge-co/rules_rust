@@ -587,6 +587,26 @@ def _rust_test_impl(ctx):
         rust_flags = get_rust_test_flags(ctx.attr),
         skip_expanding_rustc_env = True,
     )
+    if ctx.attr.experimental_enable_sharding:
+        if not ctx.attr.use_libtest_harness:
+            fail("experimental_enable_sharding requires use_libtest_harness")
+        if ctx.configuration.coverage_enabled:
+            fail("experimental_enable_sharding does not yet support coverage; use the unwrapped test target")
+        launcher = ctx.actions.declare_file(ctx.label.name + ".shard_runner" + toolchain.binary_ext)
+        ctx.actions.symlink(
+            output = launcher,
+            target_file = ctx.executable._test_sharding,
+            is_executable = True,
+        )
+        for i, provider in enumerate(providers):
+            if type(provider) == "DefaultInfo":
+                providers[i] = DefaultInfo(
+                    files = provider.files,
+                    runfiles = provider.default_runfiles.merge(ctx.runfiles(files = [output])),
+                    executable = launcher,
+                )
+                break
+
     data = getattr(ctx.attr, "data", [])
 
     env = expand_dict_value_locations(
@@ -620,6 +640,8 @@ def _rust_test_impl(ctx):
         # must set them explicitly.
         env["GENERATE_LLVM_LCOV"] = "1"
         env["CC_CODE_COVERAGE_SCRIPT"] = ctx.executable._collect_cc_coverage.path
+    if ctx.attr.experimental_enable_sharding:
+        env["RULES_RUST_SHARD_BINARY"] = output.basename
     components = "{}/{}".format(ctx.label.workspace_root, ctx.label.package).split("/")
     env["CARGO_MANIFEST_DIR"] = "/".join([c for c in components if c])
     providers.append(RunEnvironmentInfo(
@@ -991,6 +1013,15 @@ and the resulting binary will use libc's `malloc`. This label must refer to a
 }
 
 _RUST_TEST_ATTRS = {
+    "experimental_enable_sharding": attr.bool(
+        default = False,
+        doc = "Opt in to the Nowledge Rust launcher for Bazel shard_count. Requires libtest; coverage is not supported. The default output remains the raw libtest binary for debugging.",
+    ),
+    "_test_sharding": attr.label(
+        default = Label("//util/test_sharding:test_sharding"),
+        executable = True,
+        cfg = "target",
+    ),
     "crate": attr.label(
         mandatory = False,
         doc = dedent("""\
