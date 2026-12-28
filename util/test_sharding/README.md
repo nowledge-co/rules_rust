@@ -1,6 +1,6 @@
 # Opt-in native test sharding (Nowledge fork)
 
-This fork is based on rules_rust 0.75.0. It does not track a moving upstream
+This fork is based on rules_rust 0.76.2. It does not track a moving upstream
 branch and does not replace Rust's libtest harness.
 
 ```starlark
